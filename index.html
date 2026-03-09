@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crucigrama Mexicano</title>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --rojo:   #c0392b;
+  --verde:  #1a7a2e;
+  --negro:  #111;
+  --celda:  38px;
+}
+
+body {
+  background: #f0ece4;
+  font-family: 'Nunito', sans-serif;
+  color: var(--negro);
+  min-height: 100vh;
+  padding: 18px 14px 40px;
+}
+
+/* HEADER */
+.header { text-align: center; margin-bottom: 16px; }
+.bandera { display:flex; justify-content:center; margin-bottom:8px; }
+.bandera span { display:block; width:40px; height:9px; }
+.titulo {
+  font-family: 'Luckiest Guy', cursive;
+  font-size: clamp(1.8rem, 5vw, 3.4rem);
+  letter-spacing: 3px; color: var(--negro);
+  text-shadow: 2px 2px 0 rgba(0,0,0,0.1);
+}
+.subtitulo {
+  font-size: 0.72rem; color: #777; margin-top: 4px;
+  letter-spacing: 2px; text-transform: uppercase; font-weight: 700;
+}
+.badge {
+  display: inline-block; font-size: 0.65rem; font-weight: 800;
+  padding: 3px 10px; border-radius: 20px; margin: 6px 3px 0;
+  letter-spacing: 1px; text-transform: uppercase;
+}
+.badge-cultura { background: #ffeaa0; color: #7a5900; border: 1.5px solid #e8b800; }
+.badge-historia { background: #d4e8ff; color: #0a3a6b; border: 1.5px solid #4a90d9; }
+
+/* HUD */
+.hud { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+.hud-box {
+  background: white; border: 2px solid #ddd; border-radius: 10px;
+  padding: 6px 16px; text-align:center; min-width:88px;
+  box-shadow: 2px 2px 0 rgba(0,0,0,0.07);
+}
+.hud-label { font-size:0.57rem; text-transform:uppercase; letter-spacing:2px; color:#999; font-weight:700; }
+.hud-value { font-family:'Luckiest Guy',cursive; font-size:1.35rem; color:var(--negro); }
+
+/* LAYOUT */
+.main {
+  display: flex; gap: 18px; max-width: 1400px;
+  margin: 0 auto; align-items: flex-start;
+  flex-wrap: wrap; justify-content: center;
+}
+
+/* GRID */
+.grid-side { flex: 0 0 auto; }
+.grid-wrapper {
+  background: white; border: 2px solid #ccc; border-radius: 12px;
+  padding: 12px; box-shadow: 4px 4px 0 rgba(0,0,0,0.09);
+  display: inline-block; overflow-x: auto;
+}
+#crossword-grid {
+  display: grid;
+  border: 2px solid #222;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.cell { width:var(--celda); height:var(--celda); position:relative; flex-shrink:0; }
+.cell.black { background: #111; }
+.cell.white {
+  background: #fff; border: 1.5px solid #666;
+  cursor: pointer; transition: background 0.1s;
+}
+.cell.white:hover      { background: #fffbe6; }
+.cell.white.active     { background: #ffe030; }
+.cell.white.highlighted{ background: #fff7b0; }
+.cell.white.correct    { background: #c6f5c6; animation: pop .3s ease; }
+.cell.white.wrong      { background: #ffc0c0; animation: shake .25s ease; }
+.cell.white.is-hint    { background: #daeeff; }
+
+@keyframes pop   { 0%{transform:scale(1)} 40%{transform:scale(1.09)} 100%{transform:scale(1)} }
+@keyframes shake { 0%,100%{transform:translateX(0)} 30%{transform:translateX(-3px)} 70%{transform:translateX(3px)} }
+
+.cell-number {
+  position:absolute; top:1px; left:2px; font-size:8px; font-weight:900;
+  color:var(--rojo); line-height:1; pointer-events:none; z-index:2; font-family:'Nunito',sans-serif;
+}
+.cell-letter {
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-size:18px; font-weight:900; color:#111;
+  text-transform:uppercase; pointer-events:none; z-index:1; font-family:'Nunito',sans-serif;
+}
+.cell-letter.hint-style { color: #1a5276; font-style: italic; }
+
+#hidden-input { position:fixed; top:-400px; left:-400px; opacity:0; width:1px; height:1px; }
+
+/* BUTTONS */
+.btn-row { display:flex; gap:7px; flex-wrap:wrap; justify-content:center; margin-top:10px; }
+.btn {
+  font-family:'Luckiest Guy',cursive; font-size:0.78rem; letter-spacing:1px;
+  padding:8px 14px; border:2px solid transparent; border-radius:7px; cursor:pointer;
+  transition: transform .1s, box-shadow .1s;
+}
+.btn:hover  { transform:translateY(-2px); box-shadow:0 3px 8px rgba(0,0,0,0.15); }
+.btn:active { transform:translateY(1px); box-shadow:none; }
+.btn-check  { background:#1a7a2e; color:#fff; border-color:#0d4a1a; }
+.btn-reveal { background:#7d4e1e; color:#fdf6e3; border-color:#4a2d0a; }
+.btn-clear  { background:#1a5276; color:#fff; border-color:#0d3254; }
+.btn-new    { background:#c0392b; color:#fff; border-color:#7a1e16; }
+.hint-legend { font-size:0.64rem; color:#999; text-align:center; padding:5px 0 0; font-weight:700; }
+
+/* CLUES SIDE */
+.clues-side { flex:1; min-width:280px; max-width:460px; display:flex; flex-direction:column; gap:11px; }
+
+.active-clue-box {
+  background: white; border: 2px solid #ddd; border-left: 5px solid var(--rojo);
+  border-radius: 10px; padding: 10px 14px; min-height: 66px;
+  display: flex; flex-direction: column; justify-content: center; gap: 3px;
+  box-shadow: 2px 2px 0 rgba(0,0,0,0.06);
+}
+.active-clue-label { font-size:.57rem; text-transform:uppercase; letter-spacing:2px; color:var(--rojo); font-weight:800; }
+.active-clue-text  { font-size:.9rem; font-weight:700; color:#222; line-height:1.45; }
+
+/* Legend chips */
+.legend-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.legend-chip {
+  display:flex; align-items:center; gap:5px; font-size:0.68rem;
+  font-weight:800; padding:3px 9px; border-radius:20px;
+}
+.chip-cultura  { background:#ffeaa0; color:#7a5900; border:1.5px solid #e8b800; }
+.chip-historia { background:#d4e8ff; color:#0a3a6b; border:1.5px solid #4a90d9; }
+.chip-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+.clues-columns { display:flex; gap:10px; }
+.clues-section {
+  flex:1; background:white; border:2px solid #ddd;
+  border-radius:12px; overflow:hidden; box-shadow:2px 2px 0 rgba(0,0,0,0.05);
+}
+.clues-head {
+  padding:8px 12px; font-family:'Luckiest Guy',cursive; font-size:0.82rem;
+  letter-spacing:2px; display:flex; align-items:center; gap:5px;
+}
+.clues-head.v { background:var(--verde); color:#fff; }
+.clues-head.h { background:var(--rojo);  color:#fff; }
+.clues-list {
+  list-style:none; padding:6px 4px; max-height:420px; overflow-y:auto;
+  scrollbar-width:thin; scrollbar-color:#ccc transparent;
+}
+.clue-item {
+  padding:5px 9px; border-radius:6px; cursor:pointer;
+  transition:background .12s, transform .1s;
+  font-size:0.76rem; line-height:1.35; color:#333;
+  display:flex; gap:6px; align-items:flex-start;
+  border-left: 3px solid transparent;
+  margin-bottom: 1px;
+}
+.clue-item:hover  { background:#f5f0e0; transform:translateX(2px); }
+.clue-item.active { background:#fff3c0; color:#111; font-weight:800; border-left-color: var(--rojo); }
+.clue-item.solved { color:#27ae60; text-decoration:line-through; opacity:0.55; }
+.clue-item.historia { border-left-color: #4a90d9; }
+.clue-item.historia.active { background:#e8f4ff; border-left-color:#1a5276; }
+.clue-num { font-family:'Luckiest Guy',cursive; font-size:0.83rem; color:var(--rojo); min-width:20px; flex-shrink:0; }
+.clue-tag {
+  font-size:0.55rem; font-weight:900; padding:1px 5px; border-radius:10px;
+  text-transform:uppercase; letter-spacing:0.5px; flex-shrink:0; margin-top:1px;
+}
+.tag-hist { background:#d4e8ff; color:#0a3a6b; }
+.tag-cult { background:#ffeaa0; color:#7a5900; }
+
+/* WIN */
+#win-overlay {
+  display:none; position:fixed; inset:0;
+  background:rgba(0,0,0,0.72); backdrop-filter:blur(5px);
+  z-index:100; align-items:center; justify-content:center;
+  flex-direction:column; text-align:center; padding:20px;
+}
+#win-overlay.show { display:flex; }
+.win-card {
+  background:white; border:4px solid var(--rojo); border-radius:20px;
+  padding:38px 52px; box-shadow:8px 8px 0 rgba(0,0,0,0.12);
+  animation:popIn .4s cubic-bezier(0.175,0.885,0.32,1.275);
+}
+@keyframes popIn { from{transform:scale(0.5);opacity:0} to{transform:scale(1);opacity:1} }
+.win-emoji { font-size:3.5rem; margin-bottom:8px; }
+.win-title { font-family:'Luckiest Guy',cursive; font-size:2.3rem; color:var(--rojo); margin-bottom:6px; }
+.win-msg   { font-size:.92rem; color:#555; margin-bottom:20px; font-weight:700; }
+
+.confetti {
+  position:fixed; pointer-events:none; border-radius:2px;
+  animation:fall 3s ease-in forwards; z-index:101;
+}
+@keyframes fall { 0%{transform:translateY(-10px) rotate(0deg);opacity:1} 100%{transform:translateY(100vh) rotate(720deg);opacity:0} }
+
+/* ── COUNTDOWN TIMER ──────────────────────────────────────── */
+.hud-value#timer { transition: color .3s; }
+.timer-warning { color: #e67e22 !important; animation: pulse .8s ease-in-out infinite; }
+.timer-danger  { color: #c0392b !important; animation: pulse .4s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+/* ── INSTRUCTIONS OVERLAY ─────────────────────────────────── */
+#instructions-overlay {
+  display: flex; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.75); backdrop-filter: blur(6px);
+  z-index: 200; align-items: center; justify-content: center; padding: 16px;
+}
+.instr-card {
+  background: white; border-radius: 18px; max-width: 600px; width: 100%;
+  border: 3px solid var(--rojo); box-shadow: 8px 8px 0 rgba(0,0,0,0.12);
+  animation: popIn .4s cubic-bezier(0.175,0.885,0.32,1.275);
+  overflow: hidden;
+}
+.instr-header {
+  background: linear-gradient(135deg, var(--verde), #0d5c22);
+  padding: 20px 24px 16px; text-align: center;
+}
+.instr-flag { font-size: 2rem; margin-bottom: 4px; }
+.instr-title {
+  font-family: 'Luckiest Guy', cursive; font-size: 1.8rem;
+  color: #f1c40f; letter-spacing: 2px;
+  text-shadow: 2px 2px 0 rgba(0,0,0,0.3);
+}
+.instr-subtitle { font-size: 0.72rem; color: #a8e6b8; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-top: 3px; }
+.instr-body { padding: 20px 24px; }
+.instr-time-banner {
+  background: linear-gradient(135deg, #fff3cd, #ffe082);
+  border: 2px solid #f39c12; border-radius: 10px;
+  padding: 10px 16px; text-align: center; margin-bottom: 16px;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+.instr-time-banner .time-icon { font-size: 1.6rem; }
+.instr-time-text { font-family: 'Luckiest Guy', cursive; font-size: 1.1rem; color: #7a4e00; }
+.instr-time-sub { font-size: 0.7rem; color: #9a6200; font-weight: 700; margin-top: 1px; }
+.instr-steps { list-style: none; display: flex; flex-direction: column; gap: 9px; margin-bottom: 16px; }
+.instr-step {
+  display: flex; gap: 12px; align-items: flex-start;
+  background: #f8f6f0; border-radius: 9px; padding: 9px 12px;
+  border-left: 4px solid #ddd;
+}
+.instr-step.verde  { border-left-color: var(--verde); }
+.instr-step.rojo   { border-left-color: var(--rojo); }
+.instr-step.azul   { border-left-color: #2980b9; }
+.instr-step.naranja{ border-left-color: #e67e22; }
+.instr-step.morado { border-left-color: #8e44ad; }
+.step-icon { font-size: 1.3rem; flex-shrink: 0; margin-top: 1px; }
+.step-text { font-size: 0.82rem; color: #333; line-height: 1.45; }
+.step-text strong { color: #111; font-weight: 800; }
+.instr-legend {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
+}
+.instr-legend-item {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 0.7rem; font-weight: 700; padding: 3px 9px;
+  border-radius: 20px;
+}
+.leg-cult  { background: #ffeaa0; color: #7a5900; border: 1.5px solid #e8b800; }
+.leg-hist  { background: #d4e8ff; color: #0a3a6b; border: 1.5px solid #4a90d9; }
+.leg-hint  { background: #daeeff; color: #1a5276; border: 1.5px solid #85c1e9; }
+.instr-footer { padding: 0 24px 20px; text-align: center; }
+.btn-start {
+  font-family: 'Luckiest Guy', cursive; font-size: 1.1rem; letter-spacing: 2px;
+  padding: 13px 36px; border: none; border-radius: 12px; cursor: pointer;
+  background: linear-gradient(135deg, var(--rojo), #e74c3c);
+  color: white; box-shadow: 0 4px 0 #7a1e16;
+  transition: transform .1s, box-shadow .1s; width: 100%;
+}
+.btn-start:hover  { transform: translateY(-2px); box-shadow: 0 6px 0 #7a1e16; }
+.btn-start:active { transform: translateY(2px); box-shadow: 0 2px 0 #7a1e16; }
+
+/* ── TIME UP OVERLAY ──────────────────────────────────────── */
+#timeup-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(100,0,0,0.82); backdrop-filter: blur(6px);
+  z-index: 150; align-items: center; justify-content: center;
+  flex-direction: column; text-align: center; padding: 20px;
+}
+#timeup-overlay.show { display: flex; }
+.timeup-card {
+  background: white; border: 4px solid #c0392b; border-radius: 20px;
+  padding: 36px 48px; box-shadow: 8px 8px 0 rgba(0,0,0,0.2);
+  animation: popIn .4s cubic-bezier(0.175,0.885,0.32,1.275);
+}
+.timeup-emoji { font-size: 3.5rem; margin-bottom: 8px; }
+.timeup-title { font-family:'Luckiest Guy',cursive; font-size:2rem; color:#c0392b; margin-bottom:6px; }
+.timeup-msg   { font-size:.9rem; color:#555; margin-bottom:20px; font-weight:700; line-height:1.5; }
+.timeup-progress {
+  background: #f0ece4; border-radius: 20px; height: 14px;
+  overflow: hidden; margin-bottom: 20px; border: 2px solid #ddd;
+}
+.timeup-bar {
+  height: 100%; border-radius: 20px;
+  background: linear-gradient(90deg, var(--verde), #2db340);
+  transition: width .3s;
+}
+
+@media(max-width:720px) {
+  :root { --celda:28px; }
+  .cell-letter { font-size:13px; }
+  .cell-number { font-size:7px; }
+  .clues-columns { flex-direction:column; }
+  .clues-side { max-width:100%; }
+}
+@media(max-width:460px) {
+  :root { --celda:22px; }
+  .cell-letter { font-size:10px; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="bandera">
+    <span style="background:#006847"></span>
+    <span style="background:#fff;border-top:1px solid #ddd;border-bottom:1px solid #ddd"></span>
+    <span style="background:#ce1126"></span>
+  </div>
+  <div class="titulo">🌮 CRUCIGRAMA MEXICANO 🦅</div>
+  <div class="subtitulo">Vocabulario Cotidiano e Historia de México</div>
+  <div>
+    <span class="badge badge-cultura">🌮 Cultura cotidiana</span>
+    <span class="badge badge-historia">📜 Términos históricos</span>
+  </div>
+</div>
+
+<div class="hud">
+  <div class="hud-box"><div class="hud-label">Puntaje</div><div class="hud-value" id="score">0</div></div>
+  <div class="hud-box"><div class="hud-label">Resueltas</div><div class="hud-value" id="solved-count">0/26</div></div>
+  <div class="hud-box"><div class="hud-label">⏱ Tiempo</div><div class="hud-value" id="timer">27:00</div></div>
+</div>
+
+<div class="main">
+  <div class="grid-side">
+    <div class="grid-wrapper">
+      <div id="crossword-grid"></div>
+      <div class="hint-legend">🔵 = letra de pista ya revelada</div>
+      <input id="hidden-input" type="text" autocomplete="off" autocorrect="off" spellcheck="false">
+      <div class="btn-row">
+        <button class="btn btn-check"  onclick="checkAll()">✓ Verificar</button>
+        <button class="btn btn-reveal" onclick="revealActive()">👁 Revelar</button>
+        <button class="btn btn-clear"  onclick="clearAll()">🗑 Limpiar</button>
+        <button class="btn btn-new"    onclick="location.reload()">🔄 Nuevo</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="clues-side">
+    <div class="active-clue-box">
+      <div class="active-clue-label">Pista activa</div>
+      <div class="active-clue-text" id="active-clue-text">Haz clic en una celda para comenzar 🌟</div>
+    </div>
+    <div class="legend-row">
+      <div class="legend-chip chip-historia"><span class="chip-dot" style="background:#4a90d9"></span>Término histórico</div>
+      <div class="legend-chip chip-cultura"><span class="chip-dot" style="background:#e8b800"></span>Cultura cotidiana</div>
+    </div>
+    <div class="clues-columns">
+      <div class="clues-section">
+        <div class="clues-head v">⬇ VERT.</div>
+        <ul class="clues-list" id="vertical-clues"></ul>
+      </div>
+      <div class="clues-section">
+        <div class="clues-head h">➡ HORIZ.</div>
+        <ul class="clues-list" id="horizontal-clues"></ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- INSTRUCTIONS -->
+<div id="instructions-overlay">
+  <div class="instr-card">
+    <div class="instr-header">
+      <div class="instr-flag">🇲🇽</div>
+      <div class="instr-title">¿CÓMO JUGAR?</div>
+      <div class="instr-subtitle">Crucigrama — Vocabulario e Historia de México</div>
+    </div>
+    <div class="instr-body">
+      <div class="instr-time-banner">
+        <div class="time-icon">⏱</div>
+        <div>
+          <div class="instr-time-text">Tiempo límite: 27 minutos</div>
+          <div class="instr-time-sub">El temporizador inicia cuando hagas clic en la primera celda</div>
+        </div>
+      </div>
+
+      <ul class="instr-steps">
+        <li class="instr-step verde">
+          <span class="step-icon">🖱️</span>
+          <span class="step-text"><strong>Haz clic</strong> en cualquier celda blanca para seleccionar una palabra. Haz clic <strong>dos veces</strong> en la misma celda para cambiar la dirección (horizontal ↔ vertical).</span>
+        </li>
+        <li class="instr-step rojo">
+          <span class="step-icon">⌨️</span>
+          <span class="step-text"><strong>Escribe la letra</strong> con tu teclado. Usa <strong>Retroceso</strong> para borrar y las <strong>flechas</strong> para moverte por el tablero. Presiona <strong>Tab</strong> para ir a la siguiente palabra.</span>
+        </li>
+        <li class="instr-step azul">
+          <span class="step-icon">🔵</span>
+          <span class="step-text">Las celdas en <strong>azul</strong> contienen una <strong>letra de pista</strong> ya revelada. No se pueden borrar y te ayudan a orientarte.</span>
+        </li>
+        <li class="instr-step naranja">
+          <span class="step-icon">✅</span>
+          <span class="step-text">La palabra se marca en <strong>verde</strong> automáticamente al completarla correctamente. Usa <strong>"Verificar"</strong> para revisar todas tus respuestas actuales.</span>
+        </li>
+        <li class="instr-step morado">
+          <span class="step-icon">💰</span>
+          <span class="step-text">Cada palabra vale <strong>100 puntos</strong>. Los <strong>términos históricos</strong> (📜) valen <strong>150 puntos</strong>. Verificar incorrectamente resta 5 pts. Revelar resta 30 pts.</span>
+        </li>
+      </ul>
+
+      <div class="instr-legend">
+        <div class="instr-legend-item leg-cult">🌮 Cultura cotidiana</div>
+        <div class="instr-legend-item leg-hist">📜 Término histórico (+50 pts)</div>
+        <div class="instr-legend-item leg-hint">🔵 Letra de pista</div>
+      </div>
+    </div>
+    <div class="instr-footer">
+      <button class="btn-start" onclick="startGame()">¡EMPEZAR A JUGAR! 🚀</button>
+    </div>
+  </div>
+</div>
+
+<!-- TIME UP -->
+<div id="timeup-overlay">
+  <div class="timeup-card">
+    <div class="timeup-emoji">⏰</div>
+    <div class="timeup-title">¡Se acabó el tiempo!</div>
+    <div class="timeup-msg" id="timeup-msg">El tiempo de 27 minutos ha terminado.</div>
+    <div class="timeup-progress">
+      <div class="timeup-bar" id="timeup-bar" style="width:0%"></div>
+    </div>
+    <button class="btn btn-new" onclick="location.reload()">🔄 Intentar de Nuevo</button>
+  </div>
+</div>
+
+<div id="win-overlay">
+  <div class="win-card">
+    <div class="win-emoji">🎉</div>
+    <div class="win-title">¡Ándale, campeón!</div>
+    <div class="win-msg" id="win-msg">¡Completaste el crucigrama!</div>
+    <button class="btn btn-new" onclick="location.reload()">🔄 Jugar de Nuevo</button>
+  </div>
+</div>
+
+<script>
+// ================================================================
+// CROSSWORD — 26 palabras verificadas, 26 intersecciones, 0 conflictos
+//
+// Grid (17 filas × 27 cols):
+//  0  . . . . . . . S . . . . . . . . . . . . . . . . . . .
+//  1  . . . S . . . A . . . . . . . . . . . . . . . . . . .
+//  2  . . T O R T I L L A . C . M . F . . . . . . . . . . .
+//  3  . . . M . A . S . G . O . E . I . . . . . . . . . . .
+//  4  . . . B . M . A . U . M . R . E . . . . . . . . . . .
+//  5  . . . R . A . . M A R I S C O S . E . . . . G . . . .
+//  6  M O L E . L . N . C . D . A . T . L . F . P U E B L O
+//  7  . . . R . E . O . A . A . D . A T O L E . . E . . . .
+//  8  T A C O . R . P . T . . . O . . . T . R . . R . . . .
+//  9  . Z . . J A R A B E . . . . . . . E . I . . R . . . .
+// 10  . T . . . . . L . . . . . . . . . . C A R N A V A L .
+// 11  M E X I C A . . . . . . H I D A L G O . . . . . . . .
+// 12  . C . . . . . . . . . . . . . . . . L . . . . . . . .
+// 13  M A Y A . . . . . . . . . . . . . C O D I C E . . . .
+// 14  . . . . . . . . . . . . . . . . . . N . . . . . . . .
+// 15  . . . . . . . . . . . . . . . N A C I O N . . . . . .
+// 16  . . . . . . . . . . . . . . . . . . A . . . . . . . .
+//
+// type: 'cultura' | 'historia'
+// ================================================================
+
+const WORDS = [
+  // ─── VERTICALES ──────────────────────────────────────────────
+  { word:'SALSA',    dir:'V', row:0,  col:7,  num:1,  hintIdx:3, type:'cultura',
+    clue:'Preparación picante de tomate y chile que se pone en los tacos.' },
+  { word:'SOMBRERO', dir:'V', row:1,  col:3,  num:2,  hintIdx:4, type:'cultura',
+    clue:'Sombrero de ala ancha del charro. Símbolo de la identidad mexicana.' },
+  { word:'TAMALERA', dir:'V', row:2,  col:5,  num:4,  hintIdx:4, type:'cultura',
+    clue:'Persona que hace tamales o recipiente donde se cuecen al vapor.' },
+  { word:'AGUACATE', dir:'V', row:2,  col:9,  num:5,  hintIdx:4, type:'cultura',
+    clue:'Fruto verde y cremoso. Ingrediente estrella del guacamole.' },
+  { word:'COMIDA',   dir:'V', row:2,  col:11, num:6,  hintIdx:4, type:'cultura',
+    clue:'La hora del mediodía. La más importante del día en los hogares mexicanos.' },
+  { word:'MERCADO',  dir:'V', row:2,  col:13, num:7,  hintIdx:4, type:'cultura',
+    clue:'Lugar público donde se compran frutas, verduras y antojitos del día.' },
+  { word:'FIESTA',   dir:'V', row:2,  col:15, num:8,  hintIdx:4, type:'cultura',
+    clue:'Celebración con música, baile y mucha comida en familia.' },
+  { word:'ELOTE',    dir:'V', row:5,  col:17, num:10, hintIdx:3, type:'cultura',
+    clue:'Mazorca de maíz tierno. Se come con crema, queso y chile en la calle.' },
+  { word:'GUERRA',   dir:'V', row:5,  col:22, num:11, hintIdx:3, type:'historia',
+    clue:'Conflicto armado. México vivió varias: la de Independencia, la de Reforma y la Cristera.' },
+  { word:'NOPAL',    dir:'V', row:6,  col:7,  num:13, hintIdx:2, type:'cultura',
+    clue:'Cactus emblema nacional. Sus pencas se comen en ensalada o licuado.' },
+  { word:'FERIA',    dir:'V', row:6,  col:19, num:14, hintIdx:2, type:'cultura',
+    clue:'Evento popular con juegos y comida en honor al santo patrón del pueblo.' },
+  { word:'AZTECA',   dir:'V', row:8,  col:1,  num:18, hintIdx:4, type:'historia',
+    clue:'Perteneciente al pueblo que fundó Tenochtitlan en 1325 y dominó el centro de México.' },
+  { word:'COLONIA',  dir:'V', row:10, col:18, num:20, hintIdx:4, type:'historia',
+    clue:'Período de dominio español sobre México (1521-1821). También, vecindad o barrio.' },
+  // ─── HORIZONTALES ────────────────────────────────────────────
+  { word:'TORTILLA', dir:'H', row:2,  col:2,  num:3,  hintIdx:4, type:'cultura',
+    clue:'Disco de maíz molido. Base de tacos, enchiladas y quesadillas.' },
+  { word:'MARISCOS', dir:'H', row:5,  col:8,  num:9,  hintIdx:4, type:'cultura',
+    clue:'Camarones, ostiones, cangrejos... Delicias de las costas mexicanas.' },
+  { word:'MOLE',     dir:'H', row:6,  col:0,  num:12, hintIdx:2, type:'cultura',
+    clue:'Salsa espesa de chile, especias y chocolate. Orgullo de Oaxaca y Puebla.' },
+  { word:'PUEBLO',   dir:'H', row:6,  col:21, num:15, hintIdx:3, type:'cultura',
+    clue:'Comunidad o localidad. En México, el ___ es el corazón de la vida comunitaria.' },
+  { word:'ATOLE',    dir:'H', row:7,  col:15, num:16, hintIdx:3, type:'cultura',
+    clue:'Bebida caliente de masa de maíz. Se toma en el desayuno con tamales.' },
+  { word:'TACO',     dir:'H', row:8,  col:0,  num:17, hintIdx:2, type:'cultura',
+    clue:'Tortilla enrollada con guisado. El platillo más famoso de México en el mundo.' },
+  { word:'JARABE',   dir:'H', row:9,  col:4,  num:19, hintIdx:4, type:'cultura',
+    clue:'___ tapatío: baile folklórico nacional de México, originario de Jalisco.' },
+  { word:'CARNAVAL', dir:'H', row:10, col:18, num:20, hintIdx:5, type:'cultura',
+    clue:'Fiesta popular de disfraces y música antes de la Cuaresma. Famoso en Veracruz.' },
+  { word:'MEXICA',   dir:'H', row:11, col:0,  num:21, hintIdx:3, type:'historia',
+    clue:'Nombre propio del pueblo que fundó Tenochtitlan, comúnmente llamados aztecas.' },
+  { word:'HIDALGO',  dir:'H', row:11, col:12, num:22, hintIdx:3, type:'historia',
+    clue:'Miguel ___, el Cura de Dolores. Dio el Grito de Independencia el 16 de septiembre de 1810.' },
+  { word:'MAYA',     dir:'H', row:13, col:0,  num:23, hintIdx:2, type:'historia',
+    clue:'Civilización prehispánica de Yucatán, Chiapas y Centroamérica. Inventores del calendario.' },
+  { word:'CODICE',   dir:'H', row:13, col:17, num:24, hintIdx:3, type:'historia',
+    clue:'Libro prehispánico pintado en papel amate. Registraba historia, religión y calendarios.' },
+  { word:'NACION',   dir:'H', row:15, col:15, num:25, hintIdx:4, type:'historia',
+    clue:'Comunidad política soberana. México se constituyó como ___ independiente en 1821.' },
+];
+
+const ROWS = 17, COLS = 27;
+
+// Build solution
+const solution = Array.from({length:ROWS}, () => Array(COLS).fill(null));
+WORDS.forEach(w => {
+  for (let i = 0; i < w.word.length; i++) {
+    const r = w.dir === 'H' ? w.row : w.row + i;
+    const c = w.dir === 'H' ? w.col + i : w.col;
+    solution[r][c] = w.word[i];
+  }
+});
+
+// Number map
+const numberMap = {};
+WORDS.forEach(w => {
+  const k = `${w.row},${w.col}`;
+  if (!numberMap[k] || w.num < numberMap[k]) numberMap[k] = w.num;
+});
+
+// Hint cells
+const hintCells = {};
+WORDS.forEach(w => {
+  const i = w.hintIdx;
+  const r = w.dir === 'H' ? w.row : w.row + i;
+  const c = w.dir === 'H' ? w.col + i : w.col;
+  if (solution[r][c]) hintCells[`${r},${c}`] = solution[r][c];
+});
+
+// Player grid
+const playerGrid = Array.from({length:ROWS}, () => Array(COLS).fill(''));
+Object.entries(hintCells).forEach(([k, v]) => {
+  const [r, c] = k.split(',').map(Number);
+  playerGrid[r][c] = v;
+});
+
+let activeCell = null, activeDir = 'H', activeWord = null;
+let score = 0, solvedWords = new Set(), timerInterval = null, seconds = 0;
+
+// ── RENDER ────────────────────────────────────────────────────────
+function renderGrid() {
+  const grid = document.getElementById('crossword-grid');
+  grid.innerHTML = '';
+  grid.style.gridTemplateColumns = `repeat(${COLS}, var(--celda))`;
+  grid.style.gridTemplateRows    = `repeat(${ROWS}, var(--celda))`;
+
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const cell = document.createElement('div');
+      const white = !!solution[r][c];
+      cell.className = 'cell ' + (white ? 'white' : 'black');
+      cell.dataset.row = r; cell.dataset.col = c;
+
+      if (white) {
+        const isHint = !!hintCells[`${r},${c}`];
+        if (isHint) cell.classList.add('is-hint');
+        cell.addEventListener('click', () => onCellClick(r, c));
+
+        if (numberMap[`${r},${c}`]) {
+          const n = document.createElement('div');
+          n.className = 'cell-number';
+          n.textContent = numberMap[`${r},${c}`];
+          cell.appendChild(n);
+        }
+        const lel = document.createElement('div');
+        lel.className = 'cell-letter' + (isHint ? ' hint-style' : '');
+        lel.id = `L${r}_${c}`;
+        if (isHint) lel.textContent = hintCells[`${r},${c}`];
+        cell.appendChild(lel);
+      }
+      grid.appendChild(cell);
+    }
+  }
+}
+
+const getCell = (r, c) => document.querySelector(`.cell[data-row="${r}"][data-col="${c}"]`);
+
+function updateCellDisplay(r, c) {
+  const el = document.getElementById(`L${r}_${c}`);
+  if (!el) return;
+  el.textContent = playerGrid[r][c];
+  el.className = 'cell-letter' + (hintCells[`${r},${c}`] ? ' hint-style' : '');
+}
+
+// ── WORD HELPERS ──────────────────────────────────────────────────
+function getWordAt(r, c, dir) {
+  return WORDS.find(w => {
+    if (w.dir !== dir) return false;
+    if (dir === 'H') return w.row === r && c >= w.col && c < w.col + w.word.length;
+    return w.col === c && r >= w.row && r < w.row + w.word.length;
+  });
+}
+function getWordCells(w) {
+  const a = [];
+  for (let i = 0; i < w.word.length; i++)
+    a.push(w.dir === 'H' ? [w.row, w.col + i] : [w.row + i, w.col]);
+  return a;
+}
+
+// ── INTERACTION ───────────────────────────────────────────────────
+function onCellClick(r, c) {
+  if (!gameStarted) return; // wait until instructions dismissed
+  if (!timerInterval) startTimer();
+  document.getElementById('hidden-input').focus();
+  if (activeCell && activeCell[0] === r && activeCell[1] === c) {
+    const other = activeDir === 'H' ? 'V' : 'H';
+    if (getWordAt(r, c, other)) activeDir = other;
+  } else {
+    activeDir = getWordAt(r, c, 'H') ? 'H' : 'V';
+  }
+  activeCell = [r, c];
+  activeWord = getWordAt(r, c, activeDir);
+  if (!activeWord) {
+    activeDir = activeDir === 'H' ? 'V' : 'H';
+    activeWord = getWordAt(r, c, activeDir);
+  }
+  highlightWord();
+  updateActiveClue();
+}
+
+function highlightWord() {
+  document.querySelectorAll('.cell.white').forEach(el => el.classList.remove('active', 'highlighted'));
+  if (activeWord)
+    getWordCells(activeWord).forEach(([r, c]) => {
+      const cell = getCell(r, c); if (cell) cell.classList.add('highlighted');
+    });
+  if (activeCell) {
+    const cell = getCell(activeCell[0], activeCell[1]);
+    if (cell) { cell.classList.remove('highlighted'); cell.classList.add('active'); }
+  }
+}
+
+function updateActiveClue() {
+  const el = document.getElementById('active-clue-text');
+  if (activeWord) {
+    const icon = activeWord.type === 'historia' ? '📜' : '🌮';
+    el.textContent = `${icon} ${activeWord.num}${activeWord.dir === 'H' ? '→' : '↓'}  ${activeWord.clue}`;
+  }
+  document.querySelectorAll('.clue-item').forEach(li => li.classList.remove('active'));
+  if (activeWord) {
+    const li = document.getElementById(`clue-${activeWord.dir}-${activeWord.num}`);
+    if (li) { li.classList.add('active'); li.scrollIntoView({block:'nearest', behavior:'smooth'}); }
+  }
+}
+
+// ── KEYBOARD ──────────────────────────────────────────────────────
+document.getElementById('hidden-input').addEventListener('keydown', onKey);
+
+function onKey(e) {
+  if (!activeCell) return;
+  const [r, c] = activeCell;
+
+  if (e.key === 'Backspace') {
+    e.preventDefault();
+    if (!hintCells[`${r},${c}`]) {
+      if (playerGrid[r][c]) { playerGrid[r][c] = ''; updateCellDisplay(r, c); }
+      else moveCursor(-1);
+    } else moveCursor(-1);
+    return;
+  }
+  const moves = { ArrowRight:['H',1], ArrowLeft:['H',-1], ArrowDown:['V',1], ArrowUp:['V',-1] };
+  if (moves[e.key]) {
+    e.preventDefault();
+    const [nd, delta] = moves[e.key];
+    activeDir = nd; activeWord = getWordAt(r, c, nd); moveCursor(delta); return;
+  }
+  if (e.key === 'Tab') { e.preventDefault(); nextWord(e.shiftKey ? -1 : 1); return; }
+
+  const ch = e.key.toUpperCase();
+  if (/^[A-ZÁÉÍÓÚÑÜ]$/.test(ch)) {
+    e.preventDefault();
+    if (!hintCells[`${r},${c}`]) {
+      playerGrid[r][c] = ch;
+      updateCellDisplay(r, c);
+      checkWordCompletion(activeWord);
+    }
+    moveCursor(1);
+  }
+}
+
+function moveCursor(delta) {
+  if (!activeCell || !activeWord) return;
+  const [r, c] = activeCell;
+  const nr = r + (activeDir === 'V' ? delta : 0);
+  const nc = c + (activeDir === 'H' ? delta : 0);
+  if (solution[nr]?.[nc]) activeCell = [nr, nc];
+  highlightWord();
+  document.getElementById('hidden-input').focus();
+}
+
+// ── COMPLETION ────────────────────────────────────────────────────
+function checkWordCompletion(w) {
+  if (!w || solvedWords.has(`${w.dir}-${w.num}-${w.word}`)) return;
+  if (getWordCells(w).every(([r, c]) => playerGrid[r][c] === solution[r][c])) {
+    solvedWords.add(`${w.dir}-${w.num}-${w.word}`);
+    score += w.type === 'historia' ? 150 : 100;
+    getWordCells(w).forEach(([r, c]) => {
+      const cell = getCell(r, c);
+      if (cell) { cell.classList.remove('wrong'); cell.classList.add('correct'); }
+    });
+    const li = document.getElementById(`clue-${w.dir}-${w.num}-${w.word}`);
+    if (li) li.classList.add('solved');
+    updateHUD();
+    if (solvedWords.size === WORDS.length) setTimeout(showWin, 400);
+  }
+}
+
+// ── ACTIONS ───────────────────────────────────────────────────────
+function checkAll() {
+  WORDS.forEach(w => {
+    if (solvedWords.has(`${w.dir}-${w.num}-${w.word}`)) return;
+    getWordCells(w).forEach(([r, c]) => {
+      const cell = getCell(r, c); if (!cell || !playerGrid[r][c]) return;
+      if (playerGrid[r][c] === solution[r][c]) cell.classList.remove('wrong');
+      else {
+        cell.classList.add('wrong');
+        setTimeout(() => cell.classList.remove('wrong'), 700);
+        if (score > 0) { score -= 5; updateHUD(); }
+      }
+    });
+    checkWordCompletion(w);
+  });
+}
+function revealActive() {
+  if (!activeWord) return;
+  getWordCells(activeWord).forEach(([r, c]) => {
+    playerGrid[r][c] = solution[r][c]; updateCellDisplay(r, c);
+    const cell = getCell(r, c); if (cell) cell.classList.add('is-hint');
+    const el = document.getElementById(`L${r}_${c}`);
+    if (el) el.className = 'cell-letter hint-style';
+  });
+  solvedWords.add(`${activeWord.dir}-${activeWord.num}-${activeWord.word}`);
+  score = Math.max(0, score - 30);
+  const li = document.getElementById(`clue-${activeWord.dir}-${activeWord.num}-${activeWord.word}`);
+  if (li) li.classList.add('solved');
+  updateHUD();
+  if (solvedWords.size === WORDS.length) setTimeout(showWin, 400);
+}
+function clearAll() {
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const isHint = !!hintCells[`${r},${c}`];
+    if (!isHint) playerGrid[r][c] = '';
+    updateCellDisplay(r, c);
+    const cell = getCell(r, c);
+    if (cell) { cell.classList.remove('correct','wrong'); if (!isHint) cell.classList.remove('is-hint'); }
+  }
+  Object.entries(hintCells).forEach(([k, v]) => {
+    const [r, c] = k.split(',').map(Number);
+    const el = document.getElementById(`L${r}_${c}`);
+    if (el) { el.textContent = v; el.className = 'cell-letter hint-style'; }
+    const cell = getCell(r, c); if (cell) cell.classList.add('is-hint');
+  });
+  solvedWords.clear(); score = 0;
+  document.querySelectorAll('.clue-item').forEach(li => li.classList.remove('solved'));
+  updateHUD();
+}
+function nextWord(delta) {
+  const idx = WORDS.findIndex(w => activeWord && w.dir === activeWord.dir && w.word === activeWord.word);
+  const next = WORDS[(idx + delta + WORDS.length) % WORDS.length];
+  activeCell = [next.row, next.col]; activeDir = next.dir; activeWord = next;
+  highlightWord(); updateActiveClue();
+  document.getElementById('hidden-input').focus();
+}
+
+// ── CLUES ─────────────────────────────────────────────────────────
+function renderClues() {
+  const vList = document.getElementById('vertical-clues');
+  const hList = document.getElementById('horizontal-clues');
+  WORDS.filter(w => w.dir === 'V').sort((a,b) => a.num - b.num).forEach(w => appendClue(vList, w));
+  WORDS.filter(w => w.dir === 'H').sort((a,b) => a.num - b.num).forEach(w => appendClue(hList, w));
+}
+function appendClue(list, w) {
+  const li = document.createElement('li');
+  const isHist = w.type === 'historia';
+  li.className = 'clue-item' + (isHist ? ' historia' : '');
+  li.id = `clue-${w.dir}-${w.num}-${w.word}`;
+  li.innerHTML = `<span class="clue-num">${w.num}</span><span class="clue-tag ${isHist?'tag-hist':'tag-cult'}">${isHist?'📜':'🌮'}</span><span>${w.clue}</span>`;
+  li.addEventListener('click', () => {
+    if (!gameStarted) return;
+    activeCell = [w.row, w.col]; activeDir = w.dir; activeWord = w;
+    highlightWord(); updateActiveClue();
+    document.getElementById('hidden-input').focus();
+    if (!timerInterval) startTimer();
+  });
+  list.appendChild(li);
+}
+
+// ── HUD & TIMER ────────────────────────────────────────────────────
+const MAX_SECONDS = 27 * 60; // 27 minutes
+let timeLeft = MAX_SECONDS;
+let gameStarted = false;
+
+function updateHUD() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('solved-count').textContent = `${solvedWords.size}/${WORDS.length}`;
+}
+
+function formatTime(secs) {
+  const m = String(Math.floor(secs / 60)).padStart(2, '0');
+  const s = String(secs % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function startTimer() {
+  if (timerInterval || !gameStarted) return;
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    const el = document.getElementById('timer');
+    el.textContent = formatTime(timeLeft);
+
+    // Color warnings
+    el.classList.remove('timer-warning', 'timer-danger');
+    if (timeLeft <= 60)       el.classList.add('timer-danger');
+    else if (timeLeft <= 300) el.classList.add('timer-warning');
+
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      el.textContent = '00:00';
+      showTimeUp();
+    }
+  }, 1000);
+}
+
+function startGame() {
+  gameStarted = true;
+  document.getElementById('instructions-overlay').style.display = 'none';
+  // Timer will start on first cell click
+}
+
+function getElapsedSeconds() {
+  return MAX_SECONDS - timeLeft;
+}
+
+// ── WIN ────────────────────────────────────────────────────────────
+function showWin() {
+  clearInterval(timerInterval);
+  const elapsed = getElapsedSeconds();
+  const m = Math.floor(elapsed / 60), s = elapsed % 60;
+  const pct = Math.round((solvedWords.size / WORDS.length) * 100);
+  document.getElementById('win-msg').textContent =
+    `Puntaje: ${score} pts  •  Tiempo: ${m}m ${s}s  •  ${pct}% completado 🌟  ¡Conoces muy bien la cultura e historia de México!`;
+  document.getElementById('win-overlay').classList.add('show');
+  launchConfetti();
+}
+
+// ── TIME UP ────────────────────────────────────────────────────────
+function showTimeUp() {
+  const solved = solvedWords.size;
+  const total  = WORDS.length;
+  const pct    = Math.round((solved / total) * 100);
+  document.getElementById('timeup-msg').innerHTML =
+    `Resolviste <strong>${solved} de ${total}</strong> palabras (${pct}%).<br>
+     Puntaje final: <strong>${score} pts</strong><br>
+     ¡Practica más y lo lograrás en menos de 27 minutos!`;
+  document.getElementById('timeup-bar').style.width = pct + '%';
+  document.getElementById('timeup-overlay').classList.add('show');
+}
+function launchConfetti() {
+  const colors = ['#f1c40f','#2db340','#e74c3c','#006847','#ce1126','#fff','#4a90d9'];
+  for (let i = 0; i < 110; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti';
+    el.style.cssText = `left:${Math.random()*100}vw;top:-10px;background:${colors[~~(Math.random()*colors.length)]};width:${5+Math.random()*9}px;height:${5+Math.random()*9}px;animation-delay:${Math.random()*2.5}s;animation-duration:${2+Math.random()*2}s;transform:rotate(${Math.random()*360}deg)`;
+    document.body.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+  }
+}
+
+// ── INIT ───────────────────────────────────────────────────────────
+renderGrid();
+renderClues();
+updateHUD();
+</script>
+</body>
+</html>
